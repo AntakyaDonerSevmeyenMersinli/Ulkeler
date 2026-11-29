@@ -6,6 +6,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -109,14 +110,26 @@ public final class TaczBridge {
 
     // ------------------------------------------------------------------ ates et
 
-    /** @return "SUCCESS" ise ates edildi; yedek moda gecildiyse null. */
-    public static String shoot(Mob mob, float yawJitter, float pitchJitter) {
+    /**
+     * Hedefin gogsune dogru ates eder. Aci, askerin govde yonunden degil, goz-hedef dogrusundan hesaplanir
+     * (asker govdesi kafadan yavas dondugu icin eskiden yanlis yone ates ediliyordu).
+     *
+     * @param spreadDeg standart sapma (derece), rutbe yukseldikce azalir
+     * @return TACZ ShootResult adi ("SUCCESS", "COOL_DOWN", "NO_AMMO" ...); koprü bozuksa null
+     */
+    public static String shootAt(Mob mob, LivingEntity target, float spreadDeg) {
         if (broken) return null;
         try {
             Object op = operator(mob);
             if (op == null) return null;
-            final float pitch = mob.getXRot() + pitchJitter;
-            final float yaw = mob.getYRot() + yawJitter;
+            Vec3 from = mob.getEyePosition();
+            Vec3 to = target.getBoundingBox().getCenter();
+            double dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
+            double h = Math.sqrt(dx * dx + dz * dz);
+            float yaw0 = (float) (Math.atan2(dz, dx) * 57.29577951308232) - 90f;
+            float pitch0 = (float) (-(Math.atan2(dy, h) * 57.29577951308232));
+            final float yaw = yaw0 + (float) mob.getRandom().nextGaussian() * spreadDeg * 0.5f;
+            final float pitch = pitch0 + (float) mob.getRandom().nextGaussian() * spreadDeg * 0.5f;
             Supplier<Float> ps = () -> pitch;
             Supplier<Float> ys = () -> yaw;
             Object result = call(op, "shoot", ps, ys);
@@ -128,6 +141,17 @@ public final class TaczBridge {
         } catch (Throwable t) {
             fail("shoot", t);
             return null;
+        }
+    }
+
+    /** Nisan al / birak. Nisan alirken TACZ dagilmayi (inaccuracy) azaltir. Basarisizlik kritik degil. */
+    public static void aim(Mob mob, boolean aiming) {
+        if (broken) return;
+        try {
+            Object op = operator(mob);
+            if (op != null) call(op, "aim", aiming);
+        } catch (Throwable t) {
+            warnOnce("aim() cagrisi basarisiz (kritik degil): " + t);
         }
     }
 

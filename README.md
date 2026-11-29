@@ -9,10 +9,20 @@ otomatik derler; Actions sekmesinden "ulkeler-jar" dosyasını indir.
 
 Oyunda mods klasörüne: bu jar + TACZ 1.2.0-hotfix (NeoForge 1.21.1) + bir silah paketi (gun pack).
 
+## Yenilikler (0.2)
+- Başkentler artık düz karaya kuruluyor (okyanus/dağ duvarı yok), ülkenin renginde bayrak ve kenarlık
+- Her ülkenin lideri başkentte, bayrak direğinin yanında durur (öldürülürse ülke karışır, yeni lider gelir)
+- Askerler nişanı doğru alıyor; ilerler, yana kayar, siper alır, hedefi yandan kuşatır, takım arkadaşını uyarır
+- Örgütlerin gerçek kampı ve üyeleri var (siyah bayraklı kamp); gazetede konumu yazar
+- Ülkeye göre farklı üniformalar, lider ve örgüt kıyafetleri
+- Yaratıcı envanterde "Ülkeler" sekmesi: asker yumurtası, her ülkenin gazetesi ve bayrağı
+- Gazete ve komutlar konumları JourneyMap yol noktası olarak yazar (tıkla, haritana eklensin)
+
 ## Komutlar
 - `/ulkeler liste` – ülkeler ve başkent koordinatları
 - `/ulkeler durum <ülke>` – ülke raporu ve diplomasi
 - `/ulkeler haber` – dünya haberleri
+- `/ulkeler konum` – tüm başkent, köy ve örgüt üslerinin konumu (JourneyMap'e tıkla-ekle)
 - `/ulkeler gazete <ülke>` – o ülkenin gazetesini ver (sağ tık = oku). Etiketsiz gazete en yakın başkentinkini gösterir.
 - Yetkili (op): `/ulkeler adim` (simülasyonu bir gün ilerlet), `/ulkeler asker <ülke>`, `/ulkeler git <ülke>`
 
@@ -27,4 +37,7 @@ düşman ülkeler rakibin içinde isyan örgütü destekler, savaşlar çıkar, 
 istikrar düşünce darbe olur. Sonuçları model belirler; oyun dünyasındaki askerler bunu görselleştirir.
 
 ## Bilinen eksikler (sonraki sürüm)
-Televizyon bloğu, askerlerin sıfırdan inşa yapması (şimdilik hazır başkent platformu), ekonomi/ticaret, ülkeye özel kıyafet.
+Televizyon bloğu, askerlerin sıfırdan inşa yapması (şimdilik hazır başkent platformu), ekonomi/ticaret, desenli bayraklar.
+
+## Not
+Başkent yeri dünya oluşurken seçilir. Eski dünyada zaten inşa edilmiş başkentler yerinde kalır; temiz sonuç için yeni dünya aç.

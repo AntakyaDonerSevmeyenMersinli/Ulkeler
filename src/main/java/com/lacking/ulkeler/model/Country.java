@@ -21,6 +21,10 @@ public final class Country {
     public int stability;
     public int capX;
     public int capZ;
+    /** Baskent platformunun y seviyesi (0 = henuz bilinmiyor) */
+    public int capY;
+    /** Bayrak/üniforma rengi (DyeColor adi: red, black, ...) */
+    public String colorName = "white";
     public boolean capitalBuilt;
     /** Bu ulkeyi destekleyen ulke ("" = yok) */
     public String sponsor = "";
@@ -43,6 +47,19 @@ public final class Country {
         this.stability = 70;
         this.capX = capX;
         this.capZ = capZ;
+    }
+
+    /** Baskentteki garnizon hedefi (oyuncu yakinda iken). */
+    public int capitalGarrison() {
+        return Math.min(16, 4 + military / 10);
+    }
+
+    public int villageGarrison() {
+        return Math.min(8, 2 + military / 30);
+    }
+
+    public int capitalY() {
+        return capY == 0 ? 70 : capY;
     }
 
     public String leaderLine() {

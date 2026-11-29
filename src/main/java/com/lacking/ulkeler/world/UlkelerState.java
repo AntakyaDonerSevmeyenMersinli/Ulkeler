@@ -2,6 +2,8 @@ package com.lacking.ulkeler.world;
 
 import com.lacking.ulkeler.Ulkeler;
 import com.lacking.ulkeler.UlkelerConfig;
+import com.lacking.ulkeler.model.Country;
+import com.lacking.ulkeler.model.Organization;
 import com.lacking.ulkeler.model.WorldModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -11,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 public final class UlkelerState {
     private static WorldModel model;
     private static CountrySavedData data;
+    private static ServerLevel overworld;
     private static int tickCounter = 0;
 
     private UlkelerState() {}
@@ -19,13 +22,18 @@ public final class UlkelerState {
         return model;
     }
 
-    public static boolean atWar(String a, String b) {
+    public static boolean hostile(String a, String b) {
         WorldModel m = model;
-        return m != null && !a.isEmpty() && !b.isEmpty() && !a.equals(b) && m.isAtWar(a, b);
+        return m != null && m.hostile(a, b);
+    }
+
+    public static boolean friendly(String a, String b) {
+        WorldModel m = model;
+        return m != null && m.friendly(a, b);
     }
 
     public static void load(MinecraftServer server) {
-        ServerLevel overworld = server.overworld();
+        overworld = server.overworld();
         data = overworld.getDataStorage().computeIfAbsent(CountrySavedData.factory(), CountrySavedData.NAME);
         if (data.model == null) {
             BlockPos spawn = overworld.getSharedSpawnPos();
@@ -38,11 +46,56 @@ public final class UlkelerState {
         }
         model = data.model;
         tickCounter = 0;
+        resolveSites();
+    }
+
+    /** Henuz yeri secilmemis baskentleri ve orgut uslerini duz karaya tasir. */
+    private static void resolveSites() {
+        boolean changed = false;
+        for (Country c : model.countries.values()) {
+            if (c.capitalBuilt || c.capY != 0) continue;
+            try {
+                SiteFinder.Site s = SiteFinder.find(overworld, c.capX, c.capZ, 7, 14, 96, 3);
+                if (s != null) {
+                    Ulkeler.LOGGER.info("[Ulkeler] {} baskenti duz karaya tasindi: {},{} -> {},{} (y {})",
+                            c.name, c.capX, c.capZ, s.x(), s.z(), s.y());
+                    c.capX = s.x();
+                    c.capZ = s.z();
+                    c.capY = s.y();
+                } else {
+                    Ulkeler.LOGGER.warn("[Ulkeler] {} icin duz kara bulunamadi, ilk konum kullanilacak.", c.name);
+                }
+                changed = true;
+            } catch (Throwable t) {
+                Ulkeler.LOGGER.warn("[Ulkeler] Baskent yeri aranirken hata ({}): {}", c.id, t.toString());
+            }
+        }
+        for (Organization o : model.orgs) {
+            if (o.resolved) continue;
+            resolveOrg(o);
+            changed = true;
+        }
+        if (changed) markDirty();
+    }
+
+    private static void resolveOrg(Organization o) {
+        try {
+            SiteFinder.Site s = SiteFinder.find(overworld, o.hx, o.hz, 5, 6, 24, 3);
+            if (s != null) {
+                o.hx = s.x();
+                o.hz = s.z();
+                o.hy = s.y();
+            }
+        } catch (Throwable t) {
+            Ulkeler.LOGGER.warn("[Ulkeler] Orgut ussu aranirken hata: {}", t.toString());
+        }
+        o.resolved = true;
     }
 
     public static void unload() {
         model = null;
         data = null;
+        overworld = null;
         SpawnManager.reset();
     }
 
@@ -66,6 +119,9 @@ public final class UlkelerState {
     public static void stepNow() {
         if (model == null) return;
         model.step();
+        for (Organization o : model.orgs) {
+            if (!o.resolved && overworld != null) resolveOrg(o);
+        }
         markDirty();
     }
 }

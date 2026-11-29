@@ -26,9 +26,13 @@ public class NewspaperItem extends Item {
     }
 
     public static ItemStack forCountry(Item item, Country c) {
+        return forCountry(item, c.id, c.name);
+    }
+
+    public static ItemStack forCountry(Item item, String id, String name) {
         ItemStack st = new ItemStack(item);
-        CustomData.update(DataComponents.CUSTOM_DATA, st, tag -> tag.putString(TAG, c.id));
-        st.set(DataComponents.CUSTOM_NAME, Component.literal(c.name + " Gazetesi").withStyle(ChatFormatting.YELLOW));
+        CustomData.update(DataComponents.CUSTOM_DATA, st, tag -> tag.putString(TAG, id));
+        st.set(DataComponents.CUSTOM_NAME, Component.literal(name + " Gazetesi").withStyle(ChatFormatting.YELLOW));
         return st;
     }
 

@@ -3,6 +3,9 @@ package com.lacking.ulkeler.world;
 import com.lacking.ulkeler.ModItems;
 import com.lacking.ulkeler.item.NewspaperItem;
 import com.lacking.ulkeler.model.Country;
+import com.lacking.ulkeler.model.Organization;
+import com.lacking.ulkeler.model.VillageKey;
+import com.lacking.ulkeler.model.Waypoint;
 import com.lacking.ulkeler.model.WorldModel;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -13,7 +16,9 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.item.ItemStack;
 
 public final class UlkelerCommands {
@@ -33,6 +38,7 @@ public final class UlkelerCommands {
                         .then(Commands.argument("ulke", StringArgumentType.word()).suggests(COUNTRIES)
                                 .executes(c -> status(c, StringArgumentType.getString(c, "ulke")))))
                 .then(Commands.literal("haber").executes(c -> news(c)))
+                .then(Commands.literal("konum").executes(c -> locations(c)))
                 .then(Commands.literal("gazete")
                         .then(Commands.argument("ulke", StringArgumentType.word()).suggests(COUNTRIES)
                                 .executes(c -> paper(c, StringArgumentType.getString(c, "ulke")))))
@@ -121,8 +127,39 @@ public final class UlkelerCommands {
         Country k = m.get(id);
         ServerPlayer p = c.getSource().getPlayer();
         if (k == null || p == null) return 0;
-        int y = c.getSource().getLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, k.capX, k.capZ) + 2;
-        p.teleportTo(c.getSource().getLevel(), k.capX + 0.5, y, k.capZ + 3.5, p.getYRot(), p.getXRot());
+        ServerLevel level = c.getSource().getServer().overworld();
+        int y;
+        if (k.capitalBuilt && k.capY != 0) {
+            y = k.capY + 2;
+        } else {
+            // chunk yuklu degilse getHeight en alt seviyeyi (bedrock) dondurur; once chunk'i yukle
+            level.getChunk(k.capX >> 4, k.capZ >> 4);
+            y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, k.capX, k.capZ) + 1;
+        }
+        p.teleportTo(level, k.capX + 0.5, y, k.capZ + 3.5, p.getYRot(), p.getXRot());
+        return 1;
+    }
+
+    /** Tum baskent, koy ve orgut konumlari; JourneyMap tiklanabilir yol noktasi olarak. */
+    private static int locations(CommandContext<CommandSourceStack> c) {
+        WorldModel m = model(c);
+        if (m == null) return 0;
+        for (Country k : m.countries.values()) {
+            c.getSource().sendSuccess(() -> Component.literal(k.name + " başkenti: "
+                    + Waypoint.of(k.name + " Başkenti", k.capX, k.capitalY(), k.capZ)), false);
+            int i = 1;
+            for (long v : k.villages) {
+                final int n = i++;
+                c.getSource().sendSuccess(() -> Component.literal("  köy " + n + ": "
+                        + Waypoint.of(k.name + " köyü " + n, VillageKey.x(v), 70, VillageKey.z(v))), false);
+            }
+        }
+        for (Organization o : m.orgs) {
+            if (o.resolved) {
+                c.getSource().sendSuccess(() -> Component.literal("Örgüt " + o.name + ": "
+                        + Waypoint.of(o.name + " üssü", o.hx, o.hy == 0 ? 70 : o.hy, o.hz)), false);
+            }
+        }
         return 1;
     }
 }

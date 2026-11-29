@@ -12,6 +12,17 @@ public final class Organization {
     /** Orgutun faaliyet gosterdigi ulke */
     public String target;
     public int strength;
+    /** Saklanma/kamp konumu. resolved=false ise henuz dunyada yer bulunmadi. */
+    public int hx;
+    public int hz;
+    public int hy;
+    public boolean resolved;
+    public boolean campBuilt;
+
+    /** Askerlerin fraksiyon kimligi (SoldierEntity.countryId alani). */
+    public String factionId() {
+        return "org:" + id;
+    }
 
     public Organization(int id, Kind kind, String name, String sponsor, String target, int strength) {
         this.id = id;

@@ -98,14 +98,14 @@ public final class WorldModel {
 
     // ------------------------------------------------------------ varsayilan dunya
 
-    private static final String[][] ROSTER = {
+    public static final String[][] ROSTER = {
             // id, ad, yonetim, authority, economy, ask.guc
-            {"demirkale", "Demirkale Cumhuriyeti", "CUMHURIYET", "0.40", "0.60", "70"},
-            {"altinkrallik", "Altın Krallık", "KRALLIK", "0.70", "0.75", "60"},
-            {"kizilkonfederasyon", "Kızıl Konfederasyon", "TEK_PARTI", "0.85", "0.10", "85"},
-            {"ozgurovalar", "Özgür Ovalar Birliği", "DEMOKRASI", "0.15", "0.85", "55"},
-            {"karakartal", "Kara Kartal Cuntası", "ASKERI_JUNTA", "0.95", "0.40", "90"},
-            {"kutsalvaha", "Kutsal Vaha Devleti", "TEOKRASI", "0.80", "0.30", "50"},
+            {"demirkale", "Demirkale Cumhuriyeti", "CUMHURIYET", "0.40", "0.60", "70", "gray"},
+            {"altinkrallik", "Altın Krallık", "KRALLIK", "0.70", "0.75", "60", "yellow"},
+            {"kizilkonfederasyon", "Kızıl Konfederasyon", "TEK_PARTI", "0.85", "0.10", "85", "red"},
+            {"ozgurovalar", "Özgür Ovalar Birliği", "DEMOKRASI", "0.15", "0.85", "55", "lime"},
+            {"karakartal", "Kara Kartal Cuntası", "ASKERI_JUNTA", "0.95", "0.40", "90", "black"},
+            {"kutsalvaha", "Kutsal Vaha Devleti", "TEOKRASI", "0.80", "0.30", "50", "cyan"},
     };
     private static final String[] FIRST = {"Aras", "Viktor", "Selim", "Marek", "Ilya", "Kemal", "Tarık",
             "Dorian", "Yusuf", "Anton", "Rüstem", "Lucian", "Emir", "Boris", "Kaan"};
@@ -124,6 +124,7 @@ public final class WorldModel {
             GovernmentType g = GovernmentType.valueOf(d[2]);
             Country c = new Country(d[0], d[1], g, randomName(r), Float.parseFloat(d[3]),
                     Float.parseFloat(d[4]), Integer.parseInt(d[5]), cx, cz);
+            c.colorName = d[6];
             m.countries.put(c.id, c);
         }
         // baslangic iliskileri: ideoloji mesafesine gore
@@ -141,6 +142,63 @@ public final class WorldModel {
 
     public static String randomName(Random r) {
         return FIRST[r.nextInt(FIRST.length)] + " " + LAST[r.nextInt(LAST.length)];
+    }
+
+    // ------------------------------------------------------------ dusmanlik / orgut yardimcilari
+
+    public Organization orgById(int id) {
+        for (Organization o : orgs) if (o.id == id) return o;
+        return null;
+    }
+
+    public Organization orgByFaction(String faction) {
+        if (!faction.startsWith("org:")) return null;
+        try {
+            return orgById(Integer.parseInt(faction.substring(4)));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Iki fraksiyon (ulke id'si ya da "org:N") birbirine dusman mi?
+     * Ulke-ulke: savasta mi. Orgut-ulke: orgut o ulkeye karsi mi. Orgut-orgut: hayir.
+     */
+    public boolean hostile(String a, String b) {
+        if (a.isEmpty() || b.isEmpty() || a.equals(b)) return false;
+        boolean ao = a.startsWith("org:"), bo = b.startsWith("org:");
+        if (ao && bo) return false;
+        if (ao) {
+            Organization o = orgByFaction(a);
+            return o != null && o.target.equals(b);
+        }
+        if (bo) {
+            Organization o = orgByFaction(b);
+            return o != null && o.target.equals(a);
+        }
+        return isAtWar(a, b);
+    }
+
+    /** Dost mu: ayni fraksiyon, muttefik ya da bir orgutle destekcisi. Dost ateşi korumasi icin. */
+    public boolean friendly(String a, String b) {
+        if (a.isEmpty() || b.isEmpty()) return false;
+        if (a.equals(b)) return true;
+        Organization oa = orgByFaction(a), ob = orgByFaction(b);
+        if (oa != null && oa.sponsor.equals(b)) return true;
+        if (ob != null && ob.sponsor.equals(a)) return true;
+        Country ca = countries.get(a);
+        return ca != null && ca.allies.contains(b);
+    }
+
+    /** Lider oldurulunce: istikrar duser, yeni lider gelir. */
+    public void leaderKilled(String id, String by) {
+        Country c = countries.get(id);
+        if (c == null) return;
+        String old = c.leader;
+        c.stability = clamp(c.stability - 30, 0, 100);
+        c.leader = randomName(new Random(seed * 17L + step * 131L + id.hashCode()));
+        addEvent(c.gov.leaderTitle + " " + old + " öldürüldü (" + by + ")! " + c.name
+                + " karışıklık içinde; yeni lider " + c.leaderLine() + ".", id);
     }
 
     // ------------------------------------------------------------ simulasyon adimi
@@ -233,6 +291,7 @@ public final class WorldModel {
         }
     }
 
+    private static final String[] REBEL_PREFIX = {"Kuzey", "Güney", "Doğu", "Batı", "Merkez"};
     private static final String[] REBEL_NAMES = {"Özgürlük Cephesi", "Halk Direniş Hareketi",
             "Gece Kartalları", "Kızıl Şafak Örgütü", "Birlik Mücahitleri", "Gölge Ordusu"};
 
@@ -243,8 +302,27 @@ public final class WorldModel {
                 if (a == b) continue;
                 if (rel(a.id, b.id) <= -55 && !isAtWar(a.id, b.id) && !hasRebel(a.id, b.id)
                         && r.nextFloat() < 0.06f) {
-                    String nm = b.name.split(" ")[0] + " " + REBEL_NAMES[r.nextInt(REBEL_NAMES.length)];
-                    orgs.add(new Organization(nextId++, Organization.Kind.REBEL, nm, a.id, b.id, 10));
+                    String nm = REBEL_PREFIX[r.nextInt(REBEL_PREFIX.length)] + " " + REBEL_NAMES[r.nextInt(REBEL_NAMES.length)];
+                    Organization no = new Organization(nextId++, Organization.Kind.REBEL, nm, a.id, b.id, 10);
+                    // saklanma yeri: hedef ulkenin bir koyunun yakini, koy yoksa baskentin yakini
+                    int bx, bz, minD, maxD;
+                    if (!b.villages.isEmpty()) {
+                        long v = b.villages.get(r.nextInt(b.villages.size()));
+                        bx = VillageKey.x(v);
+                        bz = VillageKey.z(v);
+                        minD = 70;
+                        maxD = 130;
+                    } else {
+                        bx = b.capX;
+                        bz = b.capZ;
+                        minD = 150;
+                        maxD = 260;
+                    }
+                    double ang = r.nextDouble() * Math.PI * 2;
+                    int dist = minD + r.nextInt(maxD - minD + 1);
+                    no.hx = bx + (int) Math.round(Math.cos(ang) * dist);
+                    no.hz = bz + (int) Math.round(Math.sin(ang) * dist);
+                    orgs.add(no);
                     addEvent(nm + " adlı örgüt " + b.name + " içinde ortaya çıktı; arkasında " + a.name + " olduğu konuşuluyor.", a.id, b.id);
                 }
             }
@@ -452,8 +530,15 @@ public final class WorldModel {
         List<String> out = new ArrayList<>();
         if (c == null) return out;
         out.add(c.name + " — " + c.gov.displayName);
-        out.add("Lider: " + c.leaderLine());
-        out.add("Ordu: " + c.military + "  İstikrar: %" + c.stability + "  Köy: " + c.villages.size());
+        out.add("Lider: " + c.leaderLine() + " (başkentte, bayrak direğinin yanında durur)");
+        out.add("Başkent: " + Waypoint.of(c.name + " Başkenti", c.capX, c.capitalY(), c.capZ));
+        out.add("Ordu gücü: " + c.military + " (oyuncu yaklaşınca başkentte ~" + c.capitalGarrison()
+                + ", her köyde ~" + c.villageGarrison() + " asker belirir; ordu tek yerde durmaz)");
+        out.add("İstikrar: " + c.stability + "/100   Köy sayısı: " + c.villages.size());
+        int vi = 1;
+        for (long v : c.villages) {
+            out.add("  Köy " + (vi++) + ": " + Waypoint.of(c.name + " köyü " + (vi - 1), VillageKey.x(v), 70, VillageKey.z(v)));
+        }
         if (!c.sponsor.isEmpty()) out.add("Destekleyen: " + countries.get(c.sponsor).name);
         StringBuilder al = new StringBuilder();
         for (String a : c.allies) al.append(al.length() > 0 ? ", " : "").append(countries.get(a).name);
@@ -471,8 +556,9 @@ public final class WorldModel {
         }
         out.add("Düşman/rakipler: " + (en.length() == 0 ? "yok" : en));
         for (Organization o : orgs) {
-            if (o.target.equals(id)) out.add("İçeride örgüt: " + o.name + " (güç " + o.strength + ", destekçi: " + countries.get(o.sponsor).name + ")");
-            if (o.sponsor.equals(id)) out.add("Desteklediği örgüt: " + o.name + " (" + countries.get(o.target).name + " içinde)");
+            String where = o.resolved ? " Üs: " + Waypoint.of(o.name + " üssü", o.hx, o.hy == 0 ? 70 : o.hy, o.hz) : "";
+            if (o.target.equals(id)) out.add("İçeride örgüt: " + o.name + " (güç " + o.strength + ", destekçi: " + countries.get(o.sponsor).name + ")" + where);
+            if (o.sponsor.equals(id)) out.add("Desteklediği örgüt: " + o.name + " (" + countries.get(o.target).name + " içinde)" + where);
         }
         return out;
     }
@@ -506,7 +592,8 @@ public final class WorldModel {
         for (Country c : countries.values()) {
             L.add("C|" + c.id + "|" + c.name + "|" + c.gov.name() + "|" + c.leader + "|" + c.authority + "|"
                     + c.economy + "|" + c.military + "|" + c.wealth + "|" + c.stability + "|" + c.capX + "|"
-                    + c.capZ + "|" + (c.capitalBuilt ? 1 : 0) + "|" + c.sponsor + "|" + c.lastWarEndStep);
+                    + c.capZ + "|" + (c.capitalBuilt ? 1 : 0) + "|" + c.sponsor + "|" + c.lastWarEndStep + "|" + c.capY + "|"
+                    + c.colorName);
             StringBuilder rs = new StringBuilder();
             for (Map.Entry<String, Integer> e : c.relations.entrySet()) {
                 rs.append(rs.length() > 0 ? "," : "").append(e.getKey()).append("=").append(e.getValue());
@@ -518,7 +605,8 @@ public final class WorldModel {
             L.add("V|" + c.id + "|" + vs);
         }
         for (Organization o : orgs) {
-            L.add("O|" + o.id + "|" + o.kind.name() + "|" + o.name + "|" + o.sponsor + "|" + o.target + "|" + o.strength);
+            L.add("O|" + o.id + "|" + o.kind.name() + "|" + o.name + "|" + o.sponsor + "|" + o.target + "|" + o.strength
+                    + "|" + o.hx + "|" + o.hz + "|" + o.hy + "|" + (o.resolved ? 1 : 0) + "|" + (o.campBuilt ? 1 : 0));
         }
         for (War w : wars) L.add("W|" + w.a + "|" + w.b + "|" + w.startStep + "|" + w.momentum);
         for (Operation o : ops) L.add("P|" + o.id + "|" + o.attacker + "|" + o.defender + "|" + o.village + "|" + o.stepsLeft);
@@ -545,6 +633,10 @@ public final class WorldModel {
                     c.capitalBuilt = p[12].equals("1");
                     c.sponsor = p[13];
                     c.lastWarEndStep = Integer.parseInt(p[14]);
+                    if (p.length > 16) {
+                        c.capY = Integer.parseInt(p[15]);
+                        c.colorName = p[16];
+                    }
                     m.countries.put(c.id, c);
                 }
                 case "R" -> {
@@ -564,8 +656,18 @@ public final class WorldModel {
                     Country c = m.countries.get(p[1]);
                     if (c != null && !p[2].isEmpty()) for (String v : p[2].split(",")) c.villages.add(Long.parseLong(v));
                 }
-                case "O" -> m.orgs.add(new Organization(Integer.parseInt(p[1]), Organization.Kind.valueOf(p[2]),
-                        p[3], p[4], p[5], Integer.parseInt(p[6])));
+                case "O" -> {
+                    Organization o = new Organization(Integer.parseInt(p[1]), Organization.Kind.valueOf(p[2]),
+                            p[3], p[4], p[5], Integer.parseInt(p[6]));
+                    if (p.length > 11) {
+                        o.hx = Integer.parseInt(p[7]);
+                        o.hz = Integer.parseInt(p[8]);
+                        o.hy = Integer.parseInt(p[9]);
+                        o.resolved = p[10].equals("1");
+                        o.campBuilt = p[11].equals("1");
+                    }
+                    m.orgs.add(o);
+                }
                 case "W" -> m.wars.add(new War(p[1], p[2], Integer.parseInt(p[3]), Integer.parseInt(p[4])));
                 case "P" -> m.ops.add(new Operation(Integer.parseInt(p[1]), p[2], p[3], Long.parseLong(p[4]), Integer.parseInt(p[5])));
                 case "E" -> m.events.add(new String[]{p[1], p[2], p[3]});
