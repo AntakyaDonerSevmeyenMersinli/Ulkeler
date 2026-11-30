@@ -1,0 +1,24 @@
+{
+  "textures": {
+    "body": "ulkeler:block/tv_body",
+    "screen": "ulkeler:block/tv_screen",
+    "particle": "ulkeler:block/tv_body"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 3], "to": [15, 13, 13],
+      "faces": {
+        "north": { "texture": "#screen", "uv": [0, 0, 16, 16] },
+        "south": { "texture": "#body", "uv": [0, 0, 16, 16] },
+        "east":  { "texture": "#body", "uv": [0, 0, 16, 16] },
+        "west":  { "texture": "#body", "uv": [0, 0, 16, 16] },
+        "up":    { "texture": "#body", "uv": [0, 0, 16, 16] },
+        "down":  { "texture": "#body", "uv": [0, 0, 16, 16] }
+      }
+    }
+  ],
+  "display": {
+    "gui": { "rotation": [30, 225, 0], "scale": 0.7 },
+    "fixed": { "scale": 0.7 }
+  }
+}
