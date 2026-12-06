@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ulkeler:block/tv_body",
+    "down": "ulkeler:block/tv_body",
+    "up": "ulkeler:block/tv_body",
+    "north": "ulkeler:block/tv_screen",
+    "east": "ulkeler:block/tv_body",
+    "south": "ulkeler:block/tv_body",
+    "west": "ulkeler:block/tv_body"
+  }
+}
