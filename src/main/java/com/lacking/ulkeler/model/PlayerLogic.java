@@ -43,10 +43,10 @@ public final class PlayerLogic {
         p.mission = new Mission();
         Result r = new Result();
         if (c != null) {
-            r.msg("Artık " + c.name + " vatandaşısın. Rütben: " + p.rank().displayName + ". /ulkeler gorev ile görev al.");
+            r.msg("Artık " + c.name + " vatandaşısın. Rütben: " + p.rank().displayName + ". Görev Panosu'ndan görev alabilirsin.");
             m.addEvent(p.name + " adlı oyuncu " + c.name + " ordusuna katıldı.", c.id);
         } else {
-            r.msg("Artık " + o.name + " örgütünün üyesisin. Rütben: " + p.rank().displayName + ". /ulkeler gorev ile görev al.");
+            r.msg("Artık " + o.name + " örgütünün üyesisin. Rütben: " + p.rank().displayName + ". Görev Panosu'ndan görev alabilirsin.");
             m.addEvent(p.name + " adlı oyuncu " + o.name + " örgütüne katıldı.", o.target);
         }
         return r;
@@ -73,7 +73,7 @@ public final class PlayerLogic {
             {"minecraft:coal", "24"}, {"minecraft:cooked_beef", "10"}, {"minecraft:arrow", "32"}};
 
     public static Result newMission(WorldModel m, PlayerRec p, Random r) {
-        if (!p.member()) return err("Görev almak için önce bir ülkeye ya da örgüte katıl: /ulkeler katil <ülke>");
+        if (!p.member()) return err("Görev almak için önce bir ülkeye ya da örgüte katıl (Kayıt Bürosu bloğu).");
         if (p.mission.active()) return err("Zaten aktif bir görevin var: " + p.mission.describe(m));
         List<Mission> opts = new ArrayList<>();
         boolean org = p.faction.startsWith("org:");
@@ -276,7 +276,7 @@ public final class PlayerLogic {
         if (c.candidates.isEmpty()) {
             return err("Şu an seçim kampanyası yok. Sonraki seçim: Gün " + c.nextElection + " (bugün Gün " + m.step + ").");
         }
-        if (!p.faction.equals(countryId)) return err("Sadece vatandaşlar oy kullanabilir: /ulkeler katil " + countryId);
+        if (!p.faction.equals(countryId)) return err("Sadece vatandaşlar oy kullanabilir: önce Kayıt Bürosu'ndan bu ülkeye katıl.");
         if (idx < 1 || idx > c.candidates.size()) return err("Aday numarası 1-" + c.candidates.size() + " olmalı.");
         p.voteKey = Dynamics.electionKey(c);
         p.voteIdx = idx - 1;

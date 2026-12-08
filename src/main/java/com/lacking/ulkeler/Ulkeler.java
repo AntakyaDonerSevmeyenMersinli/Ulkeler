@@ -2,6 +2,7 @@ package com.lacking.ulkeler;
 
 import com.lacking.ulkeler.client.ClientPayloads;
 import com.lacking.ulkeler.entity.SoldierEntity;
+import com.lacking.ulkeler.net.ActionPayload;
 import com.lacking.ulkeler.net.OpenScreenPayload;
 import com.lacking.ulkeler.world.UlkelerCommands;
 import com.lacking.ulkeler.world.UlkelerState;
@@ -39,6 +40,7 @@ public class Ulkeler {
         NeoForge.EVENT_BUS.addListener(this::onServerTick);
         NeoForge.EVENT_BUS.addListener(this::onCommands);
         NeoForge.EVENT_BUS.addListener(this::onLivingDeath);
+        NeoForge.EVENT_BUS.addListener(this::onIncomingDamage);
     }
 
     private void onAttributes(EntityAttributeCreationEvent e) {
@@ -48,6 +50,12 @@ public class Ulkeler {
     private void onPayloads(RegisterPayloadHandlersEvent e) {
         PayloadRegistrar reg = e.registrar("1");
         reg.playToClient(OpenScreenPayload.TYPE, OpenScreenPayload.CODEC, ClientPayloads::handle);
+        reg.playToServer(ActionPayload.TYPE, ActionPayload.CODEC, (payload, ctx) ->
+                ctx.enqueueWork(() -> {
+                    if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                        com.lacking.ulkeler.world.PlayerActions.handle(sp, payload);
+                    }
+                }));
     }
 
     private void onServerStarted(ServerStartedEvent e) {
@@ -67,6 +75,19 @@ public class Ulkeler {
                 && !(e.getEntity() instanceof SoldierEntity)) {
             com.lacking.ulkeler.world.PlayerHooks.onMonsterDeath(e.getSource());
         }
+    }
+
+    /** Asker hasarini dengele: asker mermisi/saldirisi carpan ile azaltilir, boss'lara ekstra. */
+    private void onIncomingDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) {
+        net.minecraft.world.entity.Entity src = e.getSource().getEntity();
+        if (!(src instanceof SoldierEntity)) return;
+        float mult = UlkelerConfig.SOLDIER_DAMAGE.get().floatValue();
+        net.minecraft.world.entity.LivingEntity v = e.getEntity();
+        if (v.getMaxHealth() >= 150f || v instanceof net.minecraft.world.entity.boss.wither.WitherBoss
+                || v instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) {
+            mult *= UlkelerConfig.BOSS_DAMAGE.get().floatValue();
+        }
+        e.setAmount(e.getAmount() * mult);
     }
 
     private void onCommands(RegisterCommandsEvent e) {

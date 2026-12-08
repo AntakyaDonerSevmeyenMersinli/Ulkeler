@@ -61,6 +61,8 @@ public final class GuiData {
                     + ", serbest piyasa %" + Math.round(c.economy * 100) + ")");
             L.add("Y|" + c.id + "|info|" + c.gov.leaderTitle + ": " + clean(c.leader) + (c.leaderPlayer.isEmpty() ? "" : " [oyuncu]")
                     + " — " + c.leaderTerm + " gündür görevde" + (c.leaderVacant > 0 ? " (makam boş, geçiş süreci)" : ""));
+            L.add("Y|" + c.id + "|info|Savaş ekonomisi: " + (m.isAtWarWithAnyone(c.id) ? "AKTİF" : "yok")
+                    + "   Güç sarhoşluğu: " + c.hubris + "   Vahşet sicili: " + c.atrocity + "   Resmî savaş kaybı: " + c.warDead);
             for (String[] z : c.cabinet) L.add("Y|" + c.id + "|cab|" + z[0] + ": " + clean(z[1]));
             for (String[] h : c.heroes) L.add("Y|" + c.id + "|hero|" + clean(h[0]) + " — " + clean(h[1]) + " (Gün " + h[2] + ")");
             for (String b : c.blacklist) {
@@ -90,6 +92,19 @@ public final class GuiData {
         for (Outpost q : m.outposts) L.add("P|outpost|" + q.owner + "|" + q.x + "|" + q.z + "|Karakol");
         for (Organization o : m.orgs) {
             if (o.resolved) L.add("P|org|" + o.target + "|" + o.hx + "|" + o.hz + "|" + clean(o.name));
+        }
+        for (Organization o : m.orgs) {
+            Country t = m.get(o.target);
+            L.add("O|" + o.id + "|" + clean(o.name) + "|" + (t == null ? "?" : clean(t.name)) + "|" + o.strength + "|" + o.siege);
+        }
+        for (Country c : m.countries.values()) {
+            if (!c.isRepublic() || c.candidates.isEmpty()) continue;
+            float[] sh = Dynamics.shares(m, c, new java.util.Random(1), false);
+            for (int i = 0; i < c.candidates.size(); i++) {
+                Candidate k = c.candidates.get(i);
+                L.add("K|" + c.id + "|" + (i + 1) + "|" + clean(k.name) + "|" + clean(k.party) + "|" + Math.round(sh[i]) + "|"
+                        + (k.playerUuid.isEmpty() ? 0 : 1));
+            }
         }
         for (War w : m.wars) {
             Country a = m.get(w.a), b = m.get(w.b);

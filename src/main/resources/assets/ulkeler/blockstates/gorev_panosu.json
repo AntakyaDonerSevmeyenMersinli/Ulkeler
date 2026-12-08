@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ulkeler:block/gorev_panosu"
+    },
+    "facing=east": {
+      "model": "ulkeler:block/gorev_panosu",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ulkeler:block/gorev_panosu",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ulkeler:block/gorev_panosu",
+      "y": 270
+    }
+  }
+}

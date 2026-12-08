@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "ulkeler:block/station_side",
+    "down": "ulkeler:block/station_top",
+    "up": "ulkeler:block/station_top",
+    "north": "ulkeler:block/kayit_burosu_front",
+    "east": "ulkeler:block/station_side",
+    "south": "ulkeler:block/station_side",
+    "west": "ulkeler:block/station_side"
+  }
+}

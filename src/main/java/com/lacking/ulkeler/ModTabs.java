@@ -24,6 +24,9 @@ public final class ModTabs {
                     .displayItems((params, output) -> {
                         output.accept(ModItems.SOLDIER_EGG.get());
                         output.accept(ModBlocks.TELEVISION_ITEM.get());
+                        output.accept(ModBlocks.BUREAU_ITEM.get());
+                        output.accept(ModBlocks.MISSION_BOARD_ITEM.get());
+                        output.accept(ModBlocks.BALLOT_BOX_ITEM.get());
                         output.accept(ModItems.NEWSPAPER.get());
                         for (String[] r : WorldModel.ROSTER) {
                             DyeColor dye = DyeColor.byName(r[6], DyeColor.WHITE);

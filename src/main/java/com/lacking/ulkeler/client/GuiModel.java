@@ -17,6 +17,10 @@ public final class GuiModel {
                 blacklist = new ArrayList<>(), election = new ArrayList<>();
     }
 
+    public record Org(int id, String name, String target, int strength, boolean siege) {}
+
+    public record Cand(String country, int idx, String name, String party, int pct, boolean player) {}
+
     public record Front(String a, String b, int ax, int az, int bx, int bz) {}
 
     public record Dip(int code, String text) {}
@@ -29,6 +33,8 @@ public final class GuiModel {
     public int step;
     public boolean worldWar;
     public final List<Front> fronts = new ArrayList<>();
+    public final List<Org> orgs = new ArrayList<>();
+    public final List<Cand> candidates = new ArrayList<>();
     /** Oyuncu bilgisi (U satiri): yoksa null. */
     public String uFaction, uRank, uMission;
     public int uPoints, uNext;
@@ -101,6 +107,14 @@ public final class GuiModel {
                                 default -> c.info.add(p[3]);
                             }
                         }
+                    }
+                    case 'O' -> {
+                        p = line.split("\\|");
+                        g.orgs.add(new Org(Integer.parseInt(p[1]), p[2], p[3], Integer.parseInt(p[4]), !p[5].equals("0")));
+                    }
+                    case 'K' -> {
+                        p = line.split("\\|");
+                        g.candidates.add(new Cand(p[1], Integer.parseInt(p[2]), p[3], p[4], Integer.parseInt(p[5]), p[6].equals("1")));
                     }
                     case 'F' -> {
                         p = line.split("\\|");

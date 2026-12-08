@@ -14,6 +14,7 @@ public final class UlkelerState {
     private static WorldModel model;
     private static CountrySavedData data;
     private static ServerLevel overworld;
+    private static MinecraftServer server;
     private static int tickCounter = 0;
 
     private UlkelerState() {}
@@ -32,7 +33,9 @@ public final class UlkelerState {
         return m != null && m.friendly(a, b);
     }
 
-    public static void load(MinecraftServer server) {
+    public static void load(MinecraftServer srv0) {
+        MinecraftServer server = srv0;
+        UlkelerState.server = srv0;
         overworld = server.overworld();
         data = overworld.getDataStorage().computeIfAbsent(CountrySavedData.factory(), CountrySavedData.NAME);
         if (data.model == null) {
@@ -120,14 +123,18 @@ public final class UlkelerState {
         data = null;
         overworld = null;
         SpawnManager.reset();
+        WarAtmosphere.reset();
+        server = null;
     }
 
     public static void markDirty() {
         if (data != null) data.setDirty();
     }
 
-    public static void tick(MinecraftServer server) {
+    public static void tick(MinecraftServer srv) {
         if (model == null) return;
+        MinecraftServer server = srv;
+        UlkelerState.server = srv;
         tickCounter++;
 
         if (tickCounter % UlkelerConfig.STEP_TICKS.get() == 0) {
@@ -140,6 +147,9 @@ public final class UlkelerState {
         if (tickCounter % 40 == 0) {
             SpawnManager.tick(server, model);
         }
+        if (tickCounter % 5 == 0) {
+            WarAtmosphere.tick(server, model, tickCounter);
+        }
         if (tickCounter % 20 == 0 && overworld != null) {
             PlayerHooks.tickPlayers(overworld);
         }
@@ -148,7 +158,10 @@ public final class UlkelerState {
     /** Bir simulasyon adimi (komutla da cagrilabilir). */
     public static void stepNow() {
         if (model == null) return;
+        boolean wasWw = model.wwActive;
+        String[] lastEvent = model.events.isEmpty() ? null : model.events.get(model.events.size() - 1);
         model.step();
+        if (server != null) WarAtmosphere.afterStep(server, model, lastEvent, wasWw);
         if (overworld != null) {
             for (Organization o : model.orgs) if (!o.resolved) resolveOrg(o);
             for (com.lacking.ulkeler.model.Outpost q : model.outposts) if (!q.resolved) resolveOutpost(q);

@@ -29,7 +29,7 @@ public final class Mission {
             }
             case "HUNT" -> "Bölgedeki düşman canavarlardan " + need + " tanesini temizle (" + progress + "/" + need + ").";
             case "VISIT" -> label + " bölgesine git: x " + x + ", z " + z + " (" + radius + " blok yakınına).";
-            case "DELIVER" -> need + " adet " + item.replace("minecraft:", "") + " teslim et (/ulkeler gorev teslim).";
+            case "DELIVER" -> need + " adet " + item.replace("minecraft:", "") + " teslim et (Görev Panosu'nda 'Teslim et').";
             default -> "Görev yok.";
         };
     }

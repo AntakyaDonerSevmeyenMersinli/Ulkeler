@@ -1,5 +1,6 @@
 package com.lacking.ulkeler.entity;
 
+import com.lacking.ulkeler.UlkelerConfig;
 import com.lacking.ulkeler.tacz.TaczBridge;
 import com.lacking.ulkeler.world.UlkelerState;
 import net.minecraft.core.BlockPos;
@@ -36,6 +37,8 @@ public class CombatGoal extends Goal {
     private int alertCd = 0;
     private int coverCd = 0;
     private int fallbackCd = 0;
+    private int shotCd = 0;
+    private int burstShots = 0;
     private int retreatCd = 0;
     private int retargetCd = 0;
     private float lastHealth;
@@ -111,6 +114,7 @@ public class CombatGoal extends Goal {
         stateTicks++;
         if (coverCd > 0) coverCd--;
         if (fallbackCd > 0) fallbackCd--;
+        if (shotCd > 0) shotCd--;
 
         if (alertCd-- <= 0) {
             alert(t, 40);
@@ -353,18 +357,27 @@ public class CombatGoal extends Goal {
     }
 
     private void fire(LivingEntity t, float spreadMult) {
-        float spread = Math.max(0.4f, 1.6f - mob.getRank().tier * 0.25f) * spreadMult;
+        if (shotCd > 0) return;
+        float spread = Math.max(1.4f, 3.4f - mob.getRank().tier * 0.35f) * spreadMult
+                * (1f + (float) mob.distanceTo(t) / 28f);
         String res = TaczBridge.shootAt(mob, t, spread);
         if (res == null) {
             // TACZ koprusu calismiyor: mod yine de islesin diye basit hasar
             if (fallbackCd == 0) {
                 fallbackCd = 20;
-                t.hurt(mob.damageSources().mobAttack(mob), 3.0f);
+                t.hurt(mob.damageSources().mobAttack(mob), 2.0f);
             }
             return;
         }
         if (res.equals("SUCCESS")) {
             mob.setShots(mob.getShots() + 1);
+            int gap = UlkelerConfig.FIRE_GAP.get();
+            shotCd = gap + mob.getRandom().nextInt(gap + 1);
+            // kisa seri atis sonrasi nisan alma / sarjor degistirme boslugu
+            if (++burstShots >= 3 + mob.getRandom().nextInt(3)) {
+                burstShots = 0;
+                shotCd = 35 + mob.getRandom().nextInt(35);
+            }
         } else if (res.contains("AMMO") || res.contains("BOLT") || res.contains("NOT_DRAW") || res.contains("NOT_GUN")) {
             // sarjor bitti: yeni silah ver ("sarjor degistir") ve kisa bir an sakla
             TaczBridge.equip(mob, mob.getGunId());

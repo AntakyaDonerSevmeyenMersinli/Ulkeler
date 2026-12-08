@@ -9,6 +9,12 @@ otomatik derler; Actions sekmesinden "ulkeler-jar" dosyasını indir.
 
 Oyunda mods klasörüne: bu jar + TACZ 1.2.0-hotfix (NeoForge 1.21.1) + bir silah paketi (gun pack).
 
+## Yenilikler (0.5)
+- **Askerler zayıfladı**: asker hasarı ×0.45 (boss'lara ek ×0.2, Wither artık tek atışta ölmez), can ×0.65, daha geniş sapma, atışlar arası bekleme ve kısa seriler. Hepsi config'de: `askerHasarCarpani`, `bossHasarCarpani`, `askerCanCarpani`, `atesAraligi`.
+- **Dünya Savaşı**: dünya iki bloğa bölünür, savaşlar uzar. Savaş sürerken hava ara ara fırtınalı olur, cephe bölgesinde top mermileri düşer (blok hasarı yok, can yakar), cephe mangaları yakınında savaşır, savaştaki ülkelerin askerleri oyunculara saldırır. Sohbette "Savaş Radyosu" propaganda, resmî ve gerçek kayıp rakamlarını yayınlar. Ayarlar: `[dunyaSavasi]` bölümü.
+- **Savaş ekonomisi ve güç zehirlenmesi**: savaşı kazanan ülkenin refahı fırlar (halk savaş destekçisi olur), ama zafer arttıkça "güç sarhoşluğu" birikir; köy yıkımı, soykırım ve saldırgan savaşlar "vahşet sicili"ni yükseltir. Sonunda refah, istikrar ve ordu gecikmeli ama sert çöker, vahşet ne kadar çoksa düşüş o kadar ağır.
+- **Komutlar bloklara taşındı**: Kayıt Bürosu (katıl/ayrıl/örgüt), Görev Panosu (görev al/teslim/iptal), Seçim Sandığı (oy ver/aday ol). Başkentte saray önünde hazır durur, yaratıcı sekmesinde de var. `/ulkeler` artık sadece bilgi ve yönetici komutları: `liste, durum, haber, konum` ve op için `gazete, adim, asker, git`.
+
 ## Yenilikler (0.4)
 - **Düzeltmeler**: lider saldırısında nüfus patlaması (takviye artık bekleme süreli: `takviyeSaniye`), çok daha fazla isim/soyisim (~200x200, tekrar azaltıldı), nüfus verileri, 94. günden sonra durma (simülasyon baştan yazıldı: sürekli olay, savaş, kriz), TV dokusu ve tam blok, duvar içinde doğma (güvenli konum araması), başkent arazi düzenleme (tepe birleşmesi, yüksek kapı, yarım ağaç yok), kulelerde uçan bayrak/fener, TV yazı taşması, Kara Kartal renkleri.
 - **Yeni ülkeler**: Mavi Taht Krallığı, Zümrüt Krallık, Bakır Hanedanlığı (toplam 9).
@@ -17,9 +23,6 @@ Oyunda mods klasörüne: bu jar + TACZ 1.2.0-hotfix (NeoForge 1.21.1) + bir sila
 - **Oyuncu sistemi**: ülkeye/örgüte katıl, görev al, rütbe ve ödül kazan, kahraman ol. Cumhuriyetlerde gerçek seçim: oy ver, aday ol.
 - **Kara liste, kahramanlar, dünya savaşı, sıralamalar** (en güçlü ordu, ekonomi, istikrar, refah, nüfus, köy), gazetede "Yönetim" ve "Sıralama" sekmeleri, daha iyi harita.
 - Başkentlerde sivil köylüler, pazar tezgâhları, kuyu, eğitim alanı ve daha fazla yapı.
-
-### Yeni komutlar
-`/ulkeler katil <ülke>`, `ayril`, `orgut liste`, `orgut katil <no>`, `profil`, `gorev` (`teslim`, `iptal`), `secim [ülke]`, `oyver <aday>`, `aday`, `tv`.
 
 ## Yenilikler (0.3)
 - **Gazete arayüzü**: Gazeteye sağ tık → kâğıt görünümlü ekran (Genel, Diplomasi, Haberler, Harita, Dünya sekmeleri; < > ile ülke değiştir).
@@ -39,12 +42,9 @@ Oyunda mods klasörüne: bu jar + TACZ 1.2.0-hotfix (NeoForge 1.21.1) + bir sila
 - Gazete ve komutlar konumları JourneyMap yol noktası olarak yazar (tıkla, haritana eklensin)
 
 ## Komutlar
-- `/ulkeler liste` – ülkeler ve başkent koordinatları
-- `/ulkeler durum <ülke>` – ülke raporu ve diplomasi
-- `/ulkeler haber` – dünya haberleri
-- `/ulkeler konum` – tüm başkent, köy ve örgüt üslerinin konumu (JourneyMap'e tıkla-ekle)
-- `/ulkeler gazete <ülke>` – o ülkenin gazetesini ver (sağ tık = oku). Etiketsiz gazete en yakın başkentinkini gösterir.
-- Yetkili (op): `/ulkeler adim` (simülasyonu bir gün ilerlet), `/ulkeler asker <ülke>`, `/ulkeler git <ülke>`
+- `/ulkeler liste`, `durum <ülke>`, `haber`, `konum` – bilgi
+- Yetkili (op): `gazete <ülke>`, `adim`, `asker <ülke>`, `git <ülke>`
+- Oyuncu işlemleri artık bloklarla: Kayıt Bürosu, Görev Panosu, Seçim Sandığı, Televizyon, Gazete.
 
 ## Ayarlar (config/ulkeler-common.toml)
 - `adimTicks`: simülasyon hızı (12000 tick = 10 dk = 1 "gün")

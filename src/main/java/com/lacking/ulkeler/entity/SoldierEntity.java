@@ -64,7 +64,7 @@ public class SoldierEntity extends PathfinderMob {
                 .add(Attributes.MAX_HEALTH, 30.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.29)
                 .add(Attributes.FOLLOW_RANGE, 64.0)
-                .add(Attributes.ARMOR, 4.0);
+                .add(Attributes.ARMOR, 1.0);
     }
 
     @Override
@@ -99,6 +99,10 @@ public class SoldierEntity extends PathfinderMob {
     }
 
     /** Oyuncu: katildigi tarafa gore dost/dusman; aranan oyuncuya saldirilir; bagimsizsa ayara bagli. */
+    private boolean f_isOrg() {
+        return getCountryId().startsWith("org:");
+    }
+
     private boolean playerIsEnemy(Player p) {
         if (p.isCreative() || p.isSpectator()) return false;
         WorldModel m = UlkelerState.model();
@@ -111,6 +115,8 @@ public class SoldierEntity extends PathfinderMob {
             }
             if (rec.heatOf(f) >= 3) return true;
         }
+        // dunya savasi: savastaki ulkenin askerleri kimseyi esirgemez
+        if (m != null && m.wwActive && UlkelerConfig.WW_HOSTILE.get() && !f_isOrg() && m.isAtWarWithAnyone(getCountryId())) return true;
         return UlkelerConfig.ATTACK_PLAYERS.get();
     }
 
@@ -133,7 +139,7 @@ public class SoldierEntity extends PathfinderMob {
         this.titleOverride = titleOverride == null ? "" : titleOverride;
         int tier = leader ? 3 : rank.tier;
         this.gunId = UlkelerConfig.GUN_TIER[tier].get();
-        float hp = leader ? 60f : rank.health;
+        float hp = (leader ? 45f : rank.health) * UlkelerConfig.HEALTH_MULT.get().floatValue();
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(hp);
         setHealth(hp);
         if (home != null) restrictTo(home, homeRadius);
@@ -222,6 +228,11 @@ public class SoldierEntity extends PathfinderMob {
         super.tick();
         if (level().isClientSide) return;
         if (shoutCd > 0) shoutCd--;
+        // cephe mangalari: oyuncu uzaklasinca ya da savas bitince kaybolur (birikmesin)
+        if (tickCount % 200 == 0 && getTags().contains("cephe")) {
+            WorldModel wm = UlkelerState.model();
+            if ((wm == null || !wm.wwActive || level().getNearestPlayer(this, 110) == null)) discard();
+        }
         if (getTarget() instanceof Player p && !playerTargetAllowed(p)) setTarget(null);
         if (isLeader() && tickCount % 400 == 200) maybeSpeak();
         if (getCountryId().isEmpty()) {

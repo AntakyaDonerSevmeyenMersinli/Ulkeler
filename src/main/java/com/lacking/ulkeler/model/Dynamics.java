@@ -249,13 +249,41 @@ final class Dynamics {
             for (Country o : list) if (o != c && o.blacklist.contains(c.id)) blockers++;
             c.wealth -= Math.min(3, blockers);
 
+            boolean winning = false;
+            for (War w : m.wars) {
+                if (!w.involves(c.id)) continue;
+                if (w.a.equals(c.id) ? w.momentum >= 0 : w.momentum <= 0) winning = true;
+            }
+            // savas ekonomisi: kazanan taraf refah patlamasi yasar (sivil kitle savas destekcisi olur)
+            float warEffect = !war ? 0f : (winning ? (m.wwActive ? 16f : 11f) : -10f);
+            // guc zehirlenmesi + vahset: gecikmeli ama agir dusus
+            float poison = Math.max(0, c.hubris - 70) / 3f + c.atrocity / 6f;
+            if (war && winning) {
+                c.hubris = Math.min(200, c.hubris + (m.wwActive ? 3 : 2));
+                c.wealth += 4;
+            } else if (war) {
+                c.hubris = Math.max(0, c.hubris - 1);
+            } else {
+                c.hubris = Math.max(0, c.hubris - 1);
+            }
+            if (m.step % 3 == 0) c.atrocity = Math.max(0, c.atrocity - 1);
+            if (!c.collapsing && c.hubris >= 80) {
+                c.collapsing = true;
+                m.addEvent(c.name + " yönetimi zaferlerden sarhoş: savaş sevgisi ülkeyi içeriden çürütmeye başladı.", c.id);
+            } else if (c.collapsing && c.hubris < 40) {
+                c.collapsing = false;
+            }
+            if (poison > 25 && r.nextFloat() < 0.15f) {
+                m.addEvent(c.name + " imparatorluğu çöküş belirtileri gösteriyor: ekonomi, ordu ve halk çözülüyor.", c.id);
+                c.military = Math.max(5, c.military - 2);
+            }
             float targetW = 46 + govBonus(c.gov) + clampF(net, -10, 10) * 1.0f + (c.economy - 0.5f) * 12
-                    + (c.stability - 50) / 6f - (war ? 8 : 0) - Math.min(3, blockers) * 1.5f + Math.max(-20, c.eventMod);
+                    + (c.stability - 50) / 6f + warEffect - poison - Math.min(3, blockers) * 1.5f + Math.max(-20, c.eventMod);
             int noise = r.nextInt(7) - 3;
             c.welfare = clamp(c.welfare + Math.round((targetW - c.welfare) * 0.2f) + noise / 2, 0, 100);
 
             float repression = c.welfare >= 35 ? (c.authority - 0.5f) * 14f : 0f;
-            float targetS = 38 + c.welfare * 0.45f + repression - (war ? 4 : 0) + Math.max(-20, c.eventMod) / 2f;
+            float targetS = 38 + c.welfare * 0.45f + repression - (war ? 4 : 0) - poison / 2f + Math.max(-20, c.eventMod) / 2f;
             c.stability = clamp(c.stability + Math.round((targetS - c.stability) * 0.25f) + noise, 0, 100);
 
             float cap = c.populationCap();
@@ -524,6 +552,8 @@ final class Dynamics {
 
     private static void startWar(WorldModel m, Country a, Country b, List<Country> list, Random r) {
         m.wars.add(new War(a.id, b.id, m.step, 0));
+        a.hubris = Math.min(200, a.hubris + 6);
+        a.atrocity += 3;
         m.setRel(a.id, b.id, -95);
         m.addEvent(a.name + ", " + b.name + " ülkesine savaş ilan etti!", a.id, b.id);
         for (Country c : list) {
@@ -567,8 +597,11 @@ final class Dynamics {
             float mb = b.military * 1.1f * (0.8f + 0.4f * r.nextFloat());
             float pa = ma / Math.max(1f, ma + mb);
             w.momentum += Math.round((pa - 0.5f) * 16) + r.nextInt(3) - 1;
-            a.military = Math.max(5, a.military - Math.max(1, Math.round(mb * 0.02f)));
-            b.military = Math.max(5, b.military - Math.max(1, Math.round(ma * 0.02f)));
+            int la = Math.max(1, Math.round(mb * 0.02f)), lb = Math.max(1, Math.round(ma * 0.02f));
+            a.military = Math.max(5, a.military - la);
+            b.military = Math.max(5, b.military - lb);
+            a.warDead += la * 3;
+            b.warDead += lb * 3;
 
             Country att = w.momentum >= 0 ? a : b;
             Country def = w.momentum >= 0 ? b : a;
@@ -579,7 +612,7 @@ final class Dynamics {
                         + VillageKey.z(v) + ") operasyon başlattı.", att.id, def.id);
             }
             int dur = m.step - w.startStep;
-            if (Math.abs(w.momentum) >= 25 || dur >= 15) finished.add(w);
+            if (Math.abs(w.momentum) >= (m.wwActive ? 45 : 25) || dur >= (m.wwActive ? 24 : 15)) finished.add(w);
         }
         for (War w : finished) endWar(m, w, r);
     }
@@ -624,6 +657,27 @@ final class Dynamics {
             float p = 0.5f + 0.3f * (att.military - def.military) / Math.max(1f, att.military + def.military);
             if (r.nextFloat() < p) {
                 def.villages.remove(o.village);
+                att.hubris = Math.min(200, att.hubris + 4);
+                if (att.hubris >= 50 && r.nextFloat() < 0.3f) {
+                    // koy yerle bir edilir: sahiplenilmez
+                    def.population -= Math.min(def.population / 4, 1200);
+                    def.population = Math.max(300, def.population);
+                    att.atrocity += 14;
+                    att.warDead += 60;
+                    def.warDead += 300;
+                    def.stability = clamp(def.stability - 8, 0, 100);
+                    m.addEvent(att.name + " ordusu " + def.name + " köyünü (" + VillageKey.x(o.village) + ", "
+                            + VillageKey.z(o.village) + ") yerle bir etti; hayatta kalan çok az.", att.id, def.id);
+                    if (att.atrocity >= 30 && r.nextFloat() < 0.35f) {
+                        att.atrocity += 25;
+                        def.population = Math.max(300, def.population - def.population / 5);
+                        m.addEvent("SOYKIRIM İDDİASI: " + att.name + ", " + def.name + " halkına karşı sistematik katliam yapıyor. Dünya kınıyor.",
+                                att.id, def.id);
+                        for (Country o2 : m.countries.values()) if (o2 != att) m.setRel(o2.id, att.id, m.rel(o2.id, att.id) - 12);
+                    }
+                    continue;
+                }
+                att.atrocity += 6;
                 att.villages.add(o.village);
                 att.stability = clamp(att.stability + 3, 0, 100);
                 def.stability = clamp(def.stability - 6, 0, 100);
@@ -712,30 +766,100 @@ final class Dynamics {
             bel.add(w.a);
             bel.add(w.b);
         }
-        if (!m.wwActive && m.step - m.wwEnd >= 80 && bel.size() >= 5 && m.wars.size() >= 4) {
-            m.wwActive = true;
-            m.wwStart = m.step;
-            m.addEvent("DÜNYA SAVAŞI! " + bel.size() + " ülke aynı anda savaşta; dünya iki cepheye bölündü.");
-            for (String id : bel) {
-                Country c = m.countries.get(id);
-                c.stability = clamp(c.stability - 5, 0, 100);
+        boolean natural = m.step >= 30 && bel.size() >= 5 && m.wars.size() >= 4;
+        boolean tension = bel.size() >= 3 && m.wars.size() >= 2 && m.step >= 30 && r.nextFloat() < 0.08f;
+        if (!m.wwActive && m.step - m.wwEnd >= 60 && (natural || tension)) startWorldWar(m, list, r);
+        if (!m.wwActive) return;
+
+        for (String id : bel) {
+            Country c = m.countries.get(id);
+            c.eventMod -= 2;
+            int loss = Math.max(1, c.population / 90);
+            c.population = Math.max(300, c.population - loss);
+            c.warDead += loss;
+        }
+        propaganda(m, list, bel, r);
+        int days = m.step - m.wwStart;
+        if (m.wars.size() <= 1 && days >= 10) {
+            m.wwActive = false;
+            m.wwEnd = m.step;
+            Country best = null;
+            int dead = 0;
+            for (Country c : list) {
+                if (best == null || c.military > best.military) best = c;
+                dead += c.warDead;
+            }
+            m.addEvent("Dünya Savaşı sona erdi (" + days + " gün). Resmî toplam can kaybı: " + dead
+                    + ". Kazanan yok; sadece hayatta kalanlar var. En güçlü ordu: " + best.name + ".");
+            hero(m, best, "Dünya Savaşı'nın zafer komutanı", r);
+            for (Country c : list) c.eventMod -= 4;
+        }
+    }
+
+    /** Dunya savasi: dunya iki bloga bolunur, bloklar arasinda savaslar ilan edilir. */
+    private static void startWorldWar(WorldModel m, List<Country> list, Random r) {
+        m.wwActive = true;
+        m.wwStart = m.step;
+        List<Country> sorted = new ArrayList<>(list);
+        sorted.sort((x, y) -> Integer.compare(y.military, x.military));
+        Country A = sorted.get(0), B = sorted.get(1);
+        for (Country c : sorted) if (c != A && !A.allies.contains(B.id) && m.rel(c.id, B.id) > m.rel(c.id, A.id) && c.allies.contains(A.id)) { B = c; break; }
+        List<Country> blocA = new ArrayList<>(), blocB = new ArrayList<>();
+        for (Country c : list) {
+            if (c == A) blocA.add(c);
+            else if (c == B) blocB.add(c);
+            else if (A.allies.contains(c.id) || (!B.allies.contains(c.id) && m.rel(c.id, A.id) >= m.rel(c.id, B.id))) blocA.add(c);
+            else blocB.add(c);
+        }
+        m.addEvent("DÜNYA SAVAŞI! Dünya iki bloğa bölündü: " + A.name + " önderliğinde " + blocA.size()
+                + " ülke ve " + B.name + " önderliğinde " + blocB.size() + " ülke karşı karşıya. Hiçbir ülke tarafsız kalamayacak.");
+        int guard = 0;
+        for (Country a : blocA) {
+            for (Country b : blocB) {
+                if (m.wars.size() >= 7 || guard++ > 40) break;
+                if (m.isAtWar(a.id, b.id)) continue;
+                if (countWars(m, a.id) >= 2 || countWars(m, b.id) >= 2) continue;
+                m.wars.add(new War(a.id, b.id, m.step, 0));
+                m.setRel(a.id, b.id, -95);
+                a.hubris = Math.min(200, a.hubris + 3);
+                m.addEvent(a.name + " ile " + b.name + " arasında savaş başladı.", a.id, b.id);
             }
         }
-        if (m.wwActive) {
-            for (String id : bel) {
-                Country c = m.countries.get(id);
-                c.eventMod -= 1;
-                c.population = Math.max(300, c.population - c.population / 100);
-            }
-            if (m.wars.size() <= 1) {
-                m.wwActive = false;
-                m.wwEnd = m.step;
-                Country best = null;
-                for (Country c : list) if (best == null || c.military > best.military) best = c;
-                m.addEvent("Dünya Savaşı sona erdi (" + (m.step - m.wwStart) + " gün sürdü). En güçlü ordu: " + best.name + ".");
-                hero(m, best, "Dünya Savaşı'nın zafer komutanı", r);
-                for (Country c : list) c.eventMod -= 4;
-            }
+        for (Country c : list) c.stability = clamp(c.stability - 5, 0, 100);
+    }
+
+    private static final String[] SPEECH = {
+            "'Zafer çok yakın! Her fedakârlık bu vatanın şerefi içindir.'",
+            "'Düşman çöküyor, halkımız tarihin en büyük günlerini yaşıyor.'",
+            "'Geri adım yok. Cepheye gitmeyen, tarihe ihanet eder.'",
+            "'Bu bir savaş değil, bir kurtuluş; kaybettiklerimiz boşuna ölmedi.'"};
+    private static final String[] GRIEF = {
+            "%s kentlerinde cephe listeleri her gün uzuyor; aileler kapıda haber bekliyor.",
+            "%s'de karne uygulaması başladı; devlet radyosu hâlâ 'bolluk' diyor.",
+            "%s hastanelerinde yatak kalmadı; yaralılar koridorlarda bekliyor.",
+            "%s'de gece sirenleri yeniden çaldı; çocuklar sığınaklarda uyudu.",
+            "%s köylerinden gençlerin tamamı cepheye gönderildi; tarlalar boş kaldı."};
+    private static final String[] PROFIT = {
+            "%s silah fabrikaları üç vardiya çalışıyor; savaş tüccarları rekor kâr açıkladı.",
+            "%s yönetimi savaşın getirdiği ganimetle halka bayram yaptırdı; savaş karşıtlarına gözaltı geldi.",
+            "%s'de savaş sayesinde işsizlik sıfırlandı; yöneticiler 'bu savaş uzasın' diye fısıldıyor."};
+
+    /** Propaganda ve gercek yuz: resmi aciklamalar ile savasin gercek bedeli yan yana. */
+    private static void propaganda(WorldModel m, List<Country> list, Set<String> bel, Random r) {
+        List<Country> bl = new ArrayList<>();
+        for (String id : bel) bl.add(m.countries.get(id));
+        if (bl.isEmpty()) return;
+        Country c = bl.get(r.nextInt(bl.size()));
+        m.addEvent(c.gov.leaderTitle + " " + c.leader + " halka seslendi: " + SPEECH[r.nextInt(SPEECH.length)]
+                + " (Resmî kayıp açıklaması: " + (c.warDead / 3) + ")", c.id);
+        Country d = bl.get(r.nextInt(bl.size()));
+        boolean rich = d.welfare >= 60 && d.hubris >= 20 && r.nextBoolean();
+        m.addEvent(String.format(rich ? PROFIT[r.nextInt(PROFIT.length)] : GRIEF[r.nextInt(GRIEF.length)], d.name), d.id);
+        if (m.step % 2 == 0) {
+            int dead = 0, vil = 0;
+            for (Country x : list) { dead += x.warDead; vil += x.atrocity; }
+            m.addEvent("Dünya Savaşı'nın " + (m.step - m.wwStart + 1) + ". günü: bağımsız kaynaklara göre toplam can kaybı "
+                    + dead + " (resmî rakamların çok üstünde). Kimse bu savaşı kazanmıyor.");
         }
     }
 

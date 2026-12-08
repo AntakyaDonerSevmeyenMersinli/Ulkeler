@@ -90,6 +90,7 @@ public final class SpawnManager {
 
         int range = UlkelerConfig.SPAWN_RANGE.get();
         for (ServerPlayer p : level.players()) {
+            if (model.wwActive && UlkelerConfig.WW_SQUADS.get()) warSquads(level, model, p);
             for (Country c : model.countries.values()) {
                 if (near(p, c.capX, c.capZ, range)) {
                     if (!c.capitalBuilt || c.structVersion < CapitalBuilder.VERSION) {
@@ -400,6 +401,37 @@ public final class SpawnManager {
     }
 
     // ------------------------------------------------------------ siviller, karakol, kusatma
+
+    /** Dunya Savasi: oyuncunun yakininda iki dusman manga cephe kurar; oyuncu savasin icinde kalir. */
+    private static void warSquads(ServerLevel level, WorldModel model, ServerPlayer p) {
+        if (model.wars.isEmpty() || p.isSpectator()) return;
+        String key = "sq:" + p.getUUID();
+        Long last = LAST_SPAWN.get(key);
+        if (last != null && level.getGameTime() - last < 900) return;
+        AABB box = p.getBoundingBox().inflate(70);
+        int near = level.getEntitiesOfClass(SoldierEntity.class, box).size();
+        if (near >= 16) return;
+        List<com.lacking.ulkeler.model.War> ws = model.wars;
+        com.lacking.ulkeler.model.War w = ws.get(level.getRandom().nextInt(ws.size()));
+        Country a = model.get(w.a), b = model.get(w.b);
+        if (a == null || b == null) return;
+        RandomSource rnd = level.getRandom();
+        double ang = rnd.nextDouble() * Math.PI * 2;
+        int bx = p.getBlockX() + (int) (Math.cos(ang) * 48), bz = p.getBlockZ() + (int) (Math.sin(ang) * 48);
+        int px = (int) (-Math.sin(ang) * 16), pz = (int) (Math.cos(ang) * 16);
+        LAST_SPAWN.put(key, level.getGameTime());
+        for (int i = 0; i < 3; i++) {
+            if (model.takeManpower(a.id)) {
+                SoldierEntity s = spawn(level, a.id, a.name, colorOf(a), i == 0 ? Rank.CAVUS : Rank.ER, bx, bz, 4, null, 0, -1, "", false);
+                if (s != null) s.addTag("cephe");
+            }
+            if (model.takeManpower(b.id)) {
+                SoldierEntity s = spawn(level, b.id, b.name, colorOf(b), i == 0 ? Rank.CAVUS : Rank.ER, bx + px, bz + pz, 4, null, 0, -1, "", false);
+                if (s != null) s.addTag("cephe");
+            }
+        }
+        UlkelerState.markDirty();
+    }
 
     private static void civilians(ServerLevel level, Country c) {
         if (!UlkelerConfig.CIVILIANS.get()) return;

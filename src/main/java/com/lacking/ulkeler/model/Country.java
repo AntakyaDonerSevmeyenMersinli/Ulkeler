@@ -49,6 +49,13 @@ public final class Country {
     public int leaderTerm = 0;
     /** Son darbe adimi (arka arkaya darbeyi onlemek icin). */
     public int lastCoup = -100;
+    /** Guc zehirlenmesi: savas kazanildikca artar; yuksekse ulke cokme egilimine girer (0..200). */
+    public int hubris = 0;
+    /** Vahset sicili: koy yikimi, katliam, saldirgan savaslar. Cokus siddetini ve diplomatik tepkiyi arttirir. */
+    public int atrocity = 0;
+    /** Resmi savas olusu (bilgi / propaganda). */
+    public int warDead = 0;
+    public boolean collapsing = false;
     /** Lider bir oyuncuysa uuid'si. */
     public String leaderPlayer = "";
     /** Bir sonraki secim adimi (cumhuriyet/demokrasi); 0 = ayarlanmadi. */

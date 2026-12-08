@@ -437,7 +437,7 @@ public final class WorldModel {
                     + c.capZ + "|" + (c.capitalBuilt ? 1 : 0) + "|" + c.sponsor + "|" + c.lastWarEndStep + "|" + c.capY + "|"
                     + c.colorName + "|" + c.structVersion + "|" + c.population + "|" + c.manpower + "|" + c.casualties
                     + "|" + c.leaderVacant + "|" + c.recruitProgress + "|" + c.welfare + "|" + c.nextElection + "|" + c.leaderTerm
-                    + "|" + c.leaderPlayer + "|" + c.eventMod + "|" + c.lastCoup);
+                    + "|" + c.leaderPlayer + "|" + c.eventMod + "|" + c.lastCoup + "|" + c.hubris + "|" + c.atrocity + "|" + c.warDead);
             if (!c.candidates.isEmpty()) {
                 StringBuilder ks = new StringBuilder();
                 for (Candidate k : c.candidates) {
@@ -527,6 +527,11 @@ public final class WorldModel {
                         c.leaderPlayer = p[26];
                         c.eventMod = Integer.parseInt(p[27]);
                         if (p.length > 28) c.lastCoup = Integer.parseInt(p[28]);
+                        if (p.length > 31) {
+                            c.hubris = Integer.parseInt(p[29]);
+                            c.atrocity = Integer.parseInt(p[30]);
+                            c.warDead = Integer.parseInt(p[31]);
+                        }
                     }
                     // eski kayitlar (nufus olcegi kucuktu): olcegi yukselt
                     if (p.length <= 27 && c.population < 2000) c.population = c.population * 10;

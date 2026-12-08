@@ -14,6 +14,14 @@ public final class UlkelerConfig {
     public static final ModConfigSpec.BooleanValue LEADER_SPEECH;
     public static final ModConfigSpec.IntValue REINFORCE_SECONDS;
     public static final ModConfigSpec.BooleanValue CIVILIANS;
+    public static final ModConfigSpec.DoubleValue SOLDIER_DAMAGE;
+    public static final ModConfigSpec.DoubleValue BOSS_DAMAGE;
+    public static final ModConfigSpec.DoubleValue HEALTH_MULT;
+    public static final ModConfigSpec.IntValue FIRE_GAP;
+    public static final ModConfigSpec.BooleanValue WW_STORM;
+    public static final ModConfigSpec.BooleanValue WW_SHELLING;
+    public static final ModConfigSpec.BooleanValue WW_HOSTILE;
+    public static final ModConfigSpec.BooleanValue WW_SQUADS;
     /** Silah id'leri rutbe seviyesine gore (tier 0..4). */
     public static final ModConfigSpec.ConfigValue<String>[] GUN_TIER;
 
@@ -43,6 +51,25 @@ public final class UlkelerConfig {
                 .defineInRange("belirmeMesafesi", 96, 32, 160);
         ATTACK_PLAYERS = b.comment("Askerler oyuncuya saldirsin mi. Kapali: oyuncu tamamen izleyici (mudahalesiz).")
                 .define("oyuncuyaSaldir", false);
+        SOLDIER_DAMAGE = b.comment("Askerlerin verdigi tum hasarin carpani (TACZ mermisi dahil). 1.0 = silahin kendi hasari.")
+                .defineInRange("askerHasarCarpani", 0.45, 0.05, 2.0);
+        BOSS_DAMAGE = b.comment("Asker hasarinin boss/cok yuksek canli hedeflere (Wither, Ejder, 150+ can) ek carpani.")
+                .defineInRange("bossHasarCarpani", 0.2, 0.01, 1.0);
+        HEALTH_MULT = b.comment("Asker cani carpani.")
+                .defineInRange("askerCanCarpani", 0.65, 0.2, 3.0);
+        FIRE_GAP = b.comment("Bir askerin iki atisi arasindaki asgari tick (20 tick = 1 sn). Yuksek = daha yavas ates.")
+                .defineInRange("atesAraligi", 9, 1, 100);
+        b.pop();
+
+        b.push("dunyaSavasi");
+        WW_STORM = b.comment("Dunya Savasi surerken hava firtinali olsun.")
+                .define("firtina", true);
+        WW_SHELLING = b.comment("Dunya Savasi surerken oyuncunun cevresine top mermisi (blok hasari yok) dussun.")
+                .define("bombardiman", true);
+        WW_HOSTILE = b.comment("Dunya Savasi surerken savastaki ulkelerin askerleri oyunculara saldirsin (uye degilse).")
+                .define("askerlerOyuncuyaSaldirir", true);
+        WW_SQUADS = b.comment("Dunya Savasi surerken oyuncunun yakininda cephe mangalari belirsin.")
+                .define("cepheMangalari", true);
         b.pop();
 
         b.push("silahlar");

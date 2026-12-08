@@ -36,7 +36,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
  */
 final class CapitalBuilder {
     static final int R = 14;
-    static final int VERSION = 3;
+    static final int VERSION = 4;
     /** Sivillerin dogdugu yerler (dx, dz). */
     static final int[][] CIVIL_SPOTS = {{-3, 3}, {3, 3}, {0, 6}, {-5, 6}, {5, 6}, {0, -3}, {-3, 9}, {3, 9}};
     /** Zemin duzenleme yaricapi (duvardan disari). */
@@ -463,6 +463,10 @@ final class CapitalBuilder {
         set(-8, 1, 10, st(Blocks.CHEST).setValue(ChestBlock.FACING, Direction.WEST));
         // hastane: ilac dolabi
         set(11, 1, 6, st(Blocks.BREWING_STAND));
+        // devlet istasyonlari (saray onu): kayit, gorev, secim
+        set(4, 1, -3, ModBlocks.BUREAU.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+        set(-4, 1, -3, ModBlocks.MISSION_BOARD.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+        set(-2, 1, -3, ModBlocks.BALLOT_BOX.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
         // basin merkezi: harita masasi
         set(-10, 1, -9, st(Blocks.CARTOGRAPHY_TABLE));
     }
